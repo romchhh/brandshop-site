@@ -47,8 +47,8 @@ function ProductSection({
 export function HomePage() {
   const { products, productsById, categoryRank } = useCatalog();
 
-  const newItems = homeNewItems(products, 4, categoryRank);
-  const saleItems = homeSaleItems(products, 4, categoryRank);
+  const newItems = homeNewItems(products, categoryRank);
+  const saleItems = homeSaleItems(products, categoryRank);
   const allItems = homeAllItems(products, 12, categoryRank);
 
   return (

@@ -46,7 +46,7 @@ export function Header() {
     useCatalog();
   const { favorites, cartCount, resetFilters, setFilters } = useShop();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [catalogOpen, setCatalogOpen] = useState(true);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMounted, setSearchMounted] = useState(false);
   const prevPath = useRef(pathname);

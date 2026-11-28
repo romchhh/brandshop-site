@@ -92,7 +92,7 @@ export default function AdminGroupsPage() {
     <div>
       <AdminPageHeader
         title="Групи / новинки"
-        description="Що вище в списку — раніше з’являється в новинках і при сортуванні «за новизною». Всередині групи товари йдуть від новіших id."
+        description="Що вище в списку — раніше в черзі новинок/акцій. Показ: по 4 товари з кожної групи по колу; всередині групи — від новіших id."
         actions={
           <>
             {dirty ? <AdminBadge tone="warn">Є зміни</AdminBadge> : null}

@@ -385,6 +385,60 @@ export function sortByGroupThenId(
   });
 }
 
+/**
+ * Черги по категоріях: по `perRound` товарів з кожної групи (порядок з адмінки),
+ * всередині групи — новіші id. Потім наступне коло з кожної групи, поки є товари.
+ */
+export function interleaveByGroupRounds(
+  list: Product[],
+  rank?: Map<number, number>,
+  perRound = 4,
+  maxRounds?: number,
+): Product[] {
+  if (!list.length) return [];
+  if (!rank?.size) {
+    return [...list].sort((a, b) => b.id - a.id);
+  }
+
+  const fallback = rank.size;
+  const buckets = new Map<number, Product[]>();
+  for (const p of list) {
+    const r = rank.get(p.categoryId) ?? fallback;
+    const arr = buckets.get(r);
+    if (arr) arr.push(p);
+    else buckets.set(r, [p]);
+  }
+
+  const ranks = [...buckets.keys()].sort((a, b) => a - b);
+  for (const r of ranks) {
+    buckets.get(r)!.sort((a, b) => b.id - a.id);
+  }
+
+  const out: Product[] = [];
+  const offsets = new Map(ranks.map((r) => [r, 0] as const));
+  let round = 0;
+
+  while (maxRounds === undefined || round < maxRounds) {
+    let progressed = false;
+    for (const r of ranks) {
+      const arr = buckets.get(r)!;
+      let off = offsets.get(r)!;
+      if (off >= arr.length) continue;
+      const end = Math.min(off + perRound, arr.length);
+      while (off < end) {
+        out.push(arr[off]!);
+        off += 1;
+      }
+      offsets.set(r, off);
+      progressed = true;
+    }
+    if (!progressed) break;
+    round += 1;
+  }
+
+  return out;
+}
+
 export function sortProducts(
   list: Product[],
   sort: CatalogFilters["sort"],
@@ -392,7 +446,7 @@ export function sortProducts(
 ) {
   const a = [...list];
   if (sort === "new") {
-    if (rank?.size) return sortByGroupThenId(a, rank);
+    if (rank?.size) return interleaveByGroupRounds(a, rank, 4);
     a.sort((x, y) => y.id - x.id);
   }
   if (sort === "asc") a.sort((x, y) => x.priceSite - y.priceSite);
@@ -406,16 +460,15 @@ export function sortProducts(
   return a;
 }
 
-/** Новинки: пріоритет груп (адмінка), всередині групи — новіші id. */
+/** Новинки на головній: перше коло — по 4 з кожної категорії. */
 export function homeNewItems(
   products: Product[],
-  limit = 4,
-  rank?: Map<number, number>,
+  limitOrRank?: number | Map<number, number>,
+  maybeRank?: Map<number, number>,
 ): Product[] {
-  const sorted = rank?.size
-    ? sortByGroupThenId(products, rank)
-    : [...products].sort((a, b) => b.id - a.id);
-  return sorted.slice(0, limit);
+  const rank =
+    limitOrRank instanceof Map ? limitOrRank : maybeRank;
+  return interleaveByGroupRounds(products, rank, 4, 1);
 }
 
 /**
@@ -473,45 +526,39 @@ export function newProductIdSet(
     limit,
     Math.max(24, Math.ceil(products.length * 0.08)),
   );
-  const sorted = rank?.size
-    ? sortByGroupThenId(products, rank)
-    : [...products].sort((a, b) => b.id - a.id);
+  const sorted = interleaveByGroupRounds(products, rank, 4);
   return new Set(sorted.slice(0, n).map((p) => p.id));
 }
 
 /**
- * Акційні пропозиції: товари зі знижкою, без аксесуарів
- * (як promotional_products у give-me).
+ * Акційні на головній: перше коло — по 4 зі знижкою з кожної категорії
+ * (без аксесуарів, як promotional_products у give-me).
  */
 export function homeSaleItems(
   products: Product[],
-  limit = 4,
-  rank?: Map<number, number>,
+  limitOrRank?: number | Map<number, number>,
+  maybeRank?: Map<number, number>,
 ): Product[] {
+  const rank =
+    limitOrRank instanceof Map ? limitOrRank : maybeRank;
   const filtered = products.filter(
     (p) => p.sale && !PROMO_EXCLUDED_CATEGORY_IDS.has(p.categoryId),
   );
-  const sorted = rank?.size
-    ? sortByGroupThenId(filtered, rank)
-    : filtered.sort((a, b) => b.id - a.id);
-  return sorted.slice(0, limit);
+  return interleaveByGroupRounds(filtered, rank, 4, 1);
 }
 
-/** Стрічка «Всі товари» на головній. */
+/** Стрічка «Всі товари» на головній — теж чергами по 4 з категорії. */
 export function homeAllItems(
   products: Product[],
   limit = 12,
   rank?: Map<number, number>,
 ): Product[] {
-  const sorted = rank?.size
-    ? sortByGroupThenId(products, rank)
-    : [...products].sort((a, b) => b.id - a.id);
-  return sorted.slice(0, limit);
+  return interleaveByGroupRounds(products, rank, 4).slice(0, limit);
 }
 
 /** @deprecated give-me не має «хітів» — alias на новинки. */
 export function homeHits(products: Product[]): Product[] {
-  return homeNewItems(products, 8);
+  return homeNewItems(products);
 }
 
 /** Повний список акцій для /promotional-offers */
@@ -522,9 +569,7 @@ export function promotionalProducts(
   const filtered = products.filter(
     (p) => p.sale && !PROMO_EXCLUDED_CATEGORY_IDS.has(p.categoryId),
   );
-  return rank?.size
-    ? sortByGroupThenId(filtered, rank)
-    : filtered.sort((a, b) => b.id - a.id);
+  return interleaveByGroupRounds(filtered, rank, 4);
 }
 
 export function mergeCategories(

@@ -9,6 +9,7 @@ import {
   matchProduct,
   sortProducts,
 } from "@/lib/catalog";
+import { parseSizesParam } from "@/lib/catalog-url";
 import { useCatalog } from "./CatalogProvider";
 import { useShop } from "./ShopProvider";
 import { ActiveFilterChips, CatalogSidebar } from "./CatalogFilters";
@@ -109,7 +110,16 @@ export function CatalogPage() {
       next.sort = sort;
     }
     const cats = searchParams.get("cats");
-    if (cats) next.categories = cats.split(",").map(Number);
+    if (cats) {
+      next.categories = cats
+        .split(",")
+        .map(Number)
+        .filter((n) => Number.isFinite(n) && n > 0);
+    }
+    const sizes = parseSizesParam(
+      searchParams.get("sizes") ?? searchParams.get("size"),
+    );
+    if (sizes.length) next.sizes = sizes;
     const q = searchParams.get("q");
     if (q) next.query = q;
     setFilters(next);

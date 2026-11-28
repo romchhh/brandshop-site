@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   COLOR_SWATCH,
   matchProduct,
@@ -9,6 +9,7 @@ import {
   type CatalogFilters as Filters,
   type Product,
 } from "@/lib/catalog";
+import { buildCatalogQuery, catalogHref } from "@/lib/catalog-url";
 import { isValidCatalogSize } from "@/lib/feed/sizes";
 import { btnSolidClass, fieldClass } from "@/lib/uiStyles";
 import { CategoryAvatar } from "./CategoryAvatar";
@@ -264,22 +265,37 @@ export function CatalogSidebar({
   variant?: "sidebar" | "mobile";
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { products, productsById, categories, minPrice, maxPrice, categoryGroups } =
     useCatalog();
   const { filters, setFilters, resetFilters } = useShop();
-  const [openCategories, setOpenCategories] = useState(true);
+  const [openCategories, setOpenCategories] = useState(false);
   const [openPrice, setOpenPrice] = useState(true);
   const [openColors, setOpenColors] = useState(true);
   const [openSizes, setOpenSizes] = useState(true);
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
 
+  function replaceCatalogUrl(patch: Parameters<typeof buildCatalogQuery>[1]) {
+    const qs = buildCatalogQuery(searchParams, patch);
+    router.replace(catalogHref(qs), { scroll: false });
+  }
+
   function syncCategoriesUrl(nextCategories: number[]) {
     setFilters({ categories: nextCategories });
-    const params = new URLSearchParams();
-    if (nextCategories.length) params.set("cats", nextCategories.join(","));
-    if (filters.sale) params.set("sale", "1");
-    const qs = params.toString();
-    router.replace(qs ? `/catalog?${qs}` : "/catalog", { scroll: false });
+    replaceCatalogUrl({
+      categories: nextCategories,
+      sizes: filters.sizes,
+      sale: filters.sale,
+    });
+  }
+
+  function syncSizesUrl(nextSizes: string[]) {
+    setFilters({ sizes: nextSizes });
+    replaceCatalogUrl({
+      categories: filters.categories,
+      sizes: nextSizes,
+      sale: filters.sale,
+    });
   }
 
   const productCountByCat = useMemo(() => {
@@ -333,7 +349,7 @@ export function CatalogSidebar({
       ? `${filters.categories.length}`
       : undefined;
 
-  function toggleGroup(liveIds: number[], name: string) {
+  function toggleGroup(liveIds: number[]) {
     const on = sameIds(filters.categories, liveIds);
     if (on) {
       syncCategoriesUrl([]);
@@ -341,8 +357,6 @@ export function CatalogSidebar({
       return;
     }
     syncCategoriesUrl(liveIds);
-    if (liveIds.length > 1) setExpandedGroup(name);
-    else setExpandedGroup(null);
   }
 
   function toggleCategory(id: number) {
@@ -385,16 +399,14 @@ export function CatalogSidebar({
                 const partial =
                   !fullyOn &&
                   g.liveIds.some((id) => filters.categories.includes(id));
-                const open =
-                  expandedGroup === g.name ||
-                  (g.liveIds.length > 1 && (fullyOn || partial));
+                const open = expandedGroup === g.name;
 
                 return (
                   <div key={g.name} className="rounded-2xl">
                     <div className="flex items-stretch gap-1">
                       <button
                         type="button"
-                        onClick={() => toggleGroup(g.liveIds, g.name)}
+                        onClick={() => toggleGroup(g.liveIds)}
                         className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left text-sm transition-colors ${
                           fullyOn
                             ? "bg-ink font-semibold text-white"
@@ -651,7 +663,7 @@ export function CatalogSidebar({
                     const sizesNext = on
                       ? filters.sizes.filter((x) => x !== s)
                       : [...filters.sizes, s];
-                    setFilters({ sizes: sizesNext });
+                    syncSizesUrl(sizesNext);
                   }}
                   className={`rounded-2xl px-4 py-2 text-xs font-medium transition-colors ${
                     on
@@ -672,7 +684,15 @@ export function CatalogSidebar({
         <input
           type="checkbox"
           checked={filters.sale}
-          onChange={(e) => setFilters({ sale: e.target.checked })}
+          onChange={(e) => {
+            const sale = e.target.checked;
+            setFilters({ sale });
+            replaceCatalogUrl({
+              categories: filters.categories,
+              sizes: filters.sizes,
+              sale,
+            });
+          }}
           className="h-4 w-4 accent-ink"
         />
         <span
@@ -751,10 +771,16 @@ export function CatalogSidebar({
 
 export function ActiveFilterChips() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { products, categories, minPrice, maxPrice, categoryGroups } =
     useCatalog();
   const { filters, setFilters, resetFilters } = useShop();
   const chips: { key: string; value: string; label: string }[] = [];
+
+  function replaceCatalogUrl(patch: Parameters<typeof buildCatalogQuery>[1]) {
+    const qs = buildCatalogQuery(searchParams, patch);
+    router.replace(catalogHref(qs), { scroll: false });
+  }
 
   const matchedGroup = categoryGroups.find((g) => {
     const liveIds = g.categoryIds.filter((id) =>
@@ -800,11 +826,11 @@ export function ActiveFilterChips() {
 
   function writeCats(next: number[]) {
     setFilters({ categories: next });
-    const params = new URLSearchParams();
-    if (next.length) params.set("cats", next.join(","));
-    if (filters.sale) params.set("sale", "1");
-    const qs = params.toString();
-    router.replace(qs ? `/catalog?${qs}` : "/catalog", { scroll: false });
+    replaceCatalogUrl({
+      categories: next,
+      sizes: filters.sizes,
+      sale: filters.sale,
+    });
   }
 
   return (
@@ -824,14 +850,33 @@ export function ActiveFilterChips() {
                 setFilters({ min: minPrice, max: maxPrice });
               } else if (c.key === "sale") {
                 setFilters({ sale: false });
+                replaceCatalogUrl({
+                  categories: filters.categories,
+                  sizes: filters.sizes,
+                  sale: false,
+                });
               } else if (c.key === "q") {
                 setFilters({ query: "" });
+                replaceCatalogUrl({
+                  categories: filters.categories,
+                  sizes: filters.sizes,
+                  sale: filters.sale,
+                  q: null,
+                });
               } else if (c.key === "categories-group") {
                 writeCats([]);
               } else if (c.key === "categories") {
                 writeCats(filters.categories.filter((x) => x !== +c.value));
+              } else if (c.key === "sizes") {
+                const nextSizes = filters.sizes.filter((x) => x !== c.value);
+                setFilters({ sizes: nextSizes });
+                replaceCatalogUrl({
+                  categories: filters.categories,
+                  sizes: nextSizes,
+                  sale: filters.sale,
+                });
               } else {
-                const k = c.key as "brands" | "colors" | "sizes";
+                const k = c.key as "brands" | "colors";
                 setFilters({
                   [k]: filters[k].filter((x) => x !== c.value),
                 });
