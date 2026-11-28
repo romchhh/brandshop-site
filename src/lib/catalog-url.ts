@@ -23,16 +23,18 @@ export function parseSizesParam(raw: string | null): string[] {
   return out;
 }
 
+type CatalogQueryPatch = {
+  categories?: number[];
+  sizes?: string[];
+  sale?: boolean;
+  sort?: CatalogFilters["sort"] | null;
+  q?: string | null;
+};
+
 /** Merge filter fields into current catalog query string. */
 export function buildCatalogQuery(
   current: URLSearchParams | string,
-  patch: {
-    categories?: number[];
-    sizes?: string[];
-    sale?: boolean;
-    sort?: CatalogFilters["sort"] | null;
-    q?: string | null;
-  },
+  patch: CatalogQueryPatch,
 ): string {
   const params = new URLSearchParams(
     typeof current === "string" ? current : current.toString(),
@@ -65,6 +67,22 @@ export function buildCatalogQuery(
   }
 
   return params.toString();
+}
+
+/** Build shareable catalog URL from filter snapshot (keeps sort/q from current). */
+export function catalogQueryFromFilters(
+  current: URLSearchParams | string,
+  filters: {
+    categories: number[];
+    sizes: string[];
+    sale: boolean;
+  },
+): string {
+  return buildCatalogQuery(current, {
+    categories: filters.categories,
+    sizes: filters.sizes,
+    sale: filters.sale,
+  });
 }
 
 export function catalogHref(qs: string): string {

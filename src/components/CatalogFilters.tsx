@@ -9,7 +9,10 @@ import {
   type CatalogFilters as Filters,
   type Product,
 } from "@/lib/catalog";
-import { buildCatalogQuery, catalogHref } from "@/lib/catalog-url";
+import {
+  catalogHref,
+  catalogQueryFromFilters,
+} from "@/lib/catalog-url";
 import { isValidCatalogSize } from "@/lib/feed/sizes";
 import { btnSolidClass, fieldClass } from "@/lib/uiStyles";
 import { CategoryAvatar } from "./CategoryAvatar";
@@ -275,14 +278,18 @@ export function CatalogSidebar({
   const [openSizes, setOpenSizes] = useState(true);
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
 
-  function replaceCatalogUrl(patch: Parameters<typeof buildCatalogQuery>[1]) {
-    const qs = buildCatalogQuery(searchParams, patch);
+  function writeShareUrl(next: {
+    categories: number[];
+    sizes: string[];
+    sale: boolean;
+  }) {
+    const qs = catalogQueryFromFilters(searchParams, next);
     router.replace(catalogHref(qs), { scroll: false });
   }
 
   function syncCategoriesUrl(nextCategories: number[]) {
     setFilters({ categories: nextCategories });
-    replaceCatalogUrl({
+    writeShareUrl({
       categories: nextCategories,
       sizes: filters.sizes,
       sale: filters.sale,
@@ -291,7 +298,7 @@ export function CatalogSidebar({
 
   function syncSizesUrl(nextSizes: string[]) {
     setFilters({ sizes: nextSizes });
-    replaceCatalogUrl({
+    writeShareUrl({
       categories: filters.categories,
       sizes: nextSizes,
       sale: filters.sale,
@@ -687,7 +694,7 @@ export function CatalogSidebar({
           onChange={(e) => {
             const sale = e.target.checked;
             setFilters({ sale });
-            replaceCatalogUrl({
+            writeShareUrl({
               categories: filters.categories,
               sizes: filters.sizes,
               sale,
@@ -777,9 +784,23 @@ export function ActiveFilterChips() {
   const { filters, setFilters, resetFilters } = useShop();
   const chips: { key: string; value: string; label: string }[] = [];
 
-  function replaceCatalogUrl(patch: Parameters<typeof buildCatalogQuery>[1]) {
-    const qs = buildCatalogQuery(searchParams, patch);
-    router.replace(catalogHref(qs), { scroll: false });
+  function writeShareUrl(next: {
+    categories: number[];
+    sizes: string[];
+    sale: boolean;
+    q?: string | null;
+  }) {
+    const qs = catalogQueryFromFilters(searchParams, next);
+    const withQ =
+      next.q !== undefined
+        ? (() => {
+            const p = new URLSearchParams(qs);
+            if (next.q?.trim()) p.set("q", next.q.trim());
+            else p.delete("q");
+            return p.toString();
+          })()
+        : qs;
+    router.replace(catalogHref(withQ), { scroll: false });
   }
 
   const matchedGroup = categoryGroups.find((g) => {
@@ -826,7 +847,7 @@ export function ActiveFilterChips() {
 
   function writeCats(next: number[]) {
     setFilters({ categories: next });
-    replaceCatalogUrl({
+    writeShareUrl({
       categories: next,
       sizes: filters.sizes,
       sale: filters.sale,
@@ -850,14 +871,14 @@ export function ActiveFilterChips() {
                 setFilters({ min: minPrice, max: maxPrice });
               } else if (c.key === "sale") {
                 setFilters({ sale: false });
-                replaceCatalogUrl({
+                writeShareUrl({
                   categories: filters.categories,
                   sizes: filters.sizes,
                   sale: false,
                 });
               } else if (c.key === "q") {
                 setFilters({ query: "" });
-                replaceCatalogUrl({
+                writeShareUrl({
                   categories: filters.categories,
                   sizes: filters.sizes,
                   sale: filters.sale,
@@ -870,7 +891,7 @@ export function ActiveFilterChips() {
               } else if (c.key === "sizes") {
                 const nextSizes = filters.sizes.filter((x) => x !== c.value);
                 setFilters({ sizes: nextSizes });
-                replaceCatalogUrl({
+                writeShareUrl({
                   categories: filters.categories,
                   sizes: nextSizes,
                   sale: filters.sale,

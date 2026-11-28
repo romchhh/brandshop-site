@@ -123,8 +123,10 @@ export function CatalogPage() {
     const q = searchParams.get("q");
     if (q) next.query = q;
     setFilters(next);
+    // Depend on queryKey (string), not searchParams object — new refs every
+    // render were resetting filters and wiping `sizes` from the URL sync.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, minPrice, maxPrice]);
+  }, [queryKey, minPrice, maxPrice]);
 
   const list = useMemo(
     () =>
@@ -466,7 +468,13 @@ export function CatalogPage() {
                   Спробуйте змінити параметри фільтрів або перегляньте інші
                   категорії
                 </p>
-                <Button variant="ghost" onClick={resetFilters}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    resetFilters();
+                    router.replace("/catalog", { scroll: false });
+                  }}
+                >
                   Скинути фільтри
                 </Button>
               </div>

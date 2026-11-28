@@ -148,6 +148,7 @@ export const COLOR_SWATCH: Record<string, string> = {
   Мікс: "linear-gradient(90deg,#2b3f6b 33%,#8c8e93 33% 66%,#17181a 66%)",
 };
 
+/** Letter sizes first, then numeric (waist / EU) — keep in sync with feed whitelist. */
 export const SIZE_ORDER = [
   "S",
   "M",
@@ -158,6 +159,25 @@ export const SIZE_ORDER = [
   "4XL",
   "5XL",
   "6XL",
+  "7XL",
+  "28",
+  "29",
+  "30",
+  "31",
+  "32",
+  "33",
+  "34",
+  "35",
+  "36",
+  "38",
+  "39",
+  "40",
+  "41",
+  "42",
+  "43",
+  "44",
+  "45",
+  "46",
 ];
 
 export const ONE_SIZE = "Один розмір";
@@ -319,9 +339,16 @@ export function sortSizes(sizes: string[]) {
     const ia = SIZE_ORDER.indexOf(a);
     const ib = SIZE_ORDER.indexOf(b);
     if (ia > -1 && ib > -1) return ia - ib;
-    if (ia > -1) return 1;
-    if (ib > -1) return -1;
-    return (parseFloat(a) || 0) - (parseFloat(b) || 0);
+    if (ia > -1) return -1; // known letter/numeric order before unknowns
+    if (ib > -1) return 1;
+    const na = Number(a);
+    const nb = Number(b);
+    const aNum = Number.isFinite(na) && String(na) === a;
+    const bNum = Number.isFinite(nb) && String(nb) === b;
+    if (aNum && bNum) return na - nb;
+    if (aNum) return 1; // pure numbers after letter-like leftovers
+    if (bNum) return -1;
+    return a.localeCompare(b, "en", { numeric: true });
   });
 }
 
