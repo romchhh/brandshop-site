@@ -7,8 +7,9 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 7,
-    deviceSizes: [640, 750, 1080],
-    imageSizes: [64, 128, 256],
+    /** Match grid cards — avoid oversized widths from the optimizer. */
+    deviceSizes: [640, 828, 1080],
+    imageSizes: [96, 256, 384],
     remotePatterns: [
       {
         protocol: "https",

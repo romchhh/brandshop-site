@@ -1,39 +1,43 @@
 "use client";
 
+import { useMemo } from "react";
 import {
-  homeAllItems,
-  homeNewItems,
-  homeSaleItems,
+  interleaveByGroupRounds,
+  promotionalProducts,
 } from "@/lib/catalog";
 import { useCatalog } from "./CatalogProvider";
-import { ProductCard } from "./ProductCard";
 import { CategoryRail } from "./CategoryRail";
 import { HomeContacts } from "./HomeContacts";
 import { HomeHero } from "./HomeHero";
 import { HomePillLink } from "./HomePillLink";
+import { InfiniteProductGrid } from "./InfiniteProductGrid";
 import { Container, SectionTitle, TextLink } from "./ui";
 
 function ProductSection({
   title,
-  items,
+  products,
   moreHref,
   moreLabel = "Показати ще",
   markNew = false,
+  priorityCount = 0,
 }: {
   title: string;
-  items: ReturnType<typeof homeNewItems>;
+  products: ReturnType<typeof interleaveByGroupRounds>;
   moreHref?: string;
   moreLabel?: string;
   markNew?: boolean;
+  priorityCount?: number;
 }) {
-  if (!items.length) return null;
+  if (!products.length) return null;
   return (
     <section className="mt-14 border-t border-line pt-12 md:mt-16 md:pt-14">
       <SectionTitle>{title}</SectionTitle>
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-        {items.map((p) => (
-          <ProductCard key={p.id} product={p} forceNew={markNew} />
-        ))}
+      <div className="mt-6">
+        <InfiniteProductGrid
+          products={products}
+          forceNew={markNew}
+          priorityCount={priorityCount}
+        />
       </div>
       {moreHref ? (
         <div className="mt-6 flex justify-center">
@@ -47,9 +51,18 @@ function ProductSection({
 export function HomePage() {
   const { products, productsById, categoryRank } = useCatalog();
 
-  const newItems = homeNewItems(products, categoryRank);
-  const saleItems = homeSaleItems(products, categoryRank);
-  const allItems = homeAllItems(products, 12, categoryRank);
+  const newList = useMemo(
+    () => interleaveByGroupRounds(products, categoryRank, 4),
+    [products, categoryRank],
+  );
+  const saleList = useMemo(
+    () => promotionalProducts(products, categoryRank),
+    [products, categoryRank],
+  );
+  const allList = useMemo(
+    () => interleaveByGroupRounds(products, categoryRank, 4),
+    [products, categoryRank],
+  );
 
   return (
     <>
@@ -66,20 +79,21 @@ export function HomePage() {
 
         <ProductSection
           title="Новинки"
-          items={newItems}
+          products={newList}
           moreHref="/catalog?sort=new"
           markNew
+          priorityCount={4}
         />
 
         <ProductSection
           title="Акційні пропозиції"
-          items={saleItems}
+          products={saleList}
           moreHref="/promotional-offers"
         />
 
         <ProductSection
           title="Всі товари"
-          items={allItems}
+          products={allList}
           moreHref="/catalog"
           moreLabel="До каталогу"
         />

@@ -10,6 +10,10 @@ import {
   sortSizes,
   type Product,
 } from "@/lib/catalog";
+import {
+  PRODUCT_GRID_IMAGE_QUALITY,
+  PRODUCT_GRID_IMAGE_SIZES,
+} from "@/lib/media";
 import { productPath } from "@/lib/product-url";
 import {
   productCardBodyClass,
@@ -33,10 +37,13 @@ import { IconHeart } from "./icons";
 export function ProductCard({
   product,
   forceNew = false,
+  priority = false,
 }: {
   product: Product;
   /** Завжди показати плашку NEW (секція «Новинки»). */
   forceNew?: boolean;
+  /** Перші картки above-the-fold — швидше LCP. */
+  priority?: boolean;
 }) {
   const router = useRouter();
   const { newProductIds } = useCatalog();
@@ -74,8 +81,11 @@ export function ProductCard({
           alt={product.title}
           fill
           className={productCardMediaImageClass()}
-          sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 25vw"
-          loading="lazy"
+          sizes={PRODUCT_GRID_IMAGE_SIZES}
+          quality={PRODUCT_GRID_IMAGE_QUALITY}
+          priority={priority}
+          loading={priority ? undefined : "lazy"}
+          decoding="async"
         />
 
         {isNew ? (

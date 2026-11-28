@@ -10,6 +10,7 @@ import {
   productImageUrl,
   type Product,
 } from "@/lib/catalog";
+import { PRODUCT_DETAIL_IMAGE_QUALITY } from "@/lib/media";
 import { useCatalog } from "./CatalogProvider";
 import { useShop } from "./ShopProvider";
 import { ProductCard } from "./ProductCard";
@@ -120,6 +121,7 @@ export function ProductDetail({ id }: { id: number }) {
                 width={900}
                 height={1200}
                 priority
+                quality={PRODUCT_DETAIL_IMAGE_QUALITY}
                 className="mx-auto h-auto w-full max-h-[min(78vh,820px)] object-contain"
                 sizes="(max-width: 1024px) 100vw, 55vw"
               />

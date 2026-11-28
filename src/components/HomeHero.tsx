@@ -18,6 +18,10 @@ import {
   productImageUrl,
   type Product,
 } from "@/lib/catalog";
+import {
+  PRODUCT_DETAIL_IMAGE_QUALITY,
+  PRODUCT_HERO_IMAGE_SIZES,
+} from "@/lib/media";
 import { productPath } from "@/lib/product-url";
 import { SITE } from "@/lib/site";
 import { useCatalog } from "./CatalogProvider";
@@ -77,7 +81,10 @@ function HeroCard({
           fill
           priority={priority}
           draggable={false}
-          sizes="(max-width: 767px) 64vw, 28vw"
+          sizes={PRODUCT_HERO_IMAGE_SIZES}
+          quality={PRODUCT_DETAIL_IMAGE_QUALITY}
+          loading={priority ? undefined : "lazy"}
+          decoding="async"
           className="pointer-events-none object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
         <div

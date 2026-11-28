@@ -3,12 +3,16 @@
 import Image from "next/image";
 import { useState } from "react";
 import { productImageUrl, type Product } from "@/lib/catalog";
+import {
+  PRODUCT_DETAIL_IMAGE_QUALITY,
+  PRODUCT_GRID_IMAGE_SIZES,
+} from "@/lib/media";
 
 export function ProductImage({
   product,
   className = "",
   priority = false,
-  sizes = "(max-width: 768px) 50vw, 25vw",
+  sizes = PRODUCT_GRID_IMAGE_SIZES,
 }: {
   product: Pick<Product, "title" | "article" | "photoSuffix" | "imageUrl">;
   className?: string;
@@ -28,7 +32,10 @@ export function ProductImage({
           fill
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           sizes={sizes}
+          quality={PRODUCT_DETAIL_IMAGE_QUALITY}
           priority={priority}
+          loading={priority ? undefined : "lazy"}
+          decoding="async"
           onError={() => setFailed(true)}
         />
       ) : (

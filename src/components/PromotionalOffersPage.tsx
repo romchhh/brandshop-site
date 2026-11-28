@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { promotionalProducts } from "@/lib/catalog";
 import { fieldClass } from "@/lib/uiStyles";
 import { useCatalog } from "./CatalogProvider";
-import { ProductCard } from "./ProductCard";
+import { InfiniteProductGrid } from "./InfiniteProductGrid";
 import { HomePillLink } from "./HomePillLink";
 import { Button, Container, PageTitle } from "./ui";
 
@@ -100,11 +100,7 @@ export function PromotionalOffersPage() {
           ))}
         </div>
       ) : list.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-          {list.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        <InfiniteProductGrid products={list} />
       ) : (
         <div className="py-20 text-center">
           <p className="text-lg font-semibold text-ink">Зараз акцій немає</p>

@@ -10,6 +10,7 @@ import {
   sortProducts,
 } from "@/lib/catalog";
 import { parseSizesParam } from "@/lib/catalog-url";
+import { LOAD_MORE_ROOT_MARGIN, PRODUCTS_PAGE_SIZE } from "@/lib/media";
 import { useCatalog } from "./CatalogProvider";
 import { useShop } from "./ShopProvider";
 import { ActiveFilterChips, CatalogSidebar } from "./CatalogFilters";
@@ -17,7 +18,7 @@ import { btnSoftClass, fieldClass } from "@/lib/uiStyles";
 import { ProductCard } from "./ProductCard";
 import { Button, Container } from "./ui";
 
-const PER = 24;
+const PER = PRODUCTS_PAGE_SIZE;
 const CATALOG_VIEW_KEY = "bs_catalog_view";
 
 type CatalogViewState = {
@@ -260,7 +261,7 @@ export function CatalogPage() {
           setPage((p) => p + 1);
         }
       },
-      { root: null, rootMargin: "400px 0px", threshold: 0 },
+      { root: null, rootMargin: LOAD_MORE_ROOT_MARGIN, threshold: 0 },
     );
 
     observer.observe(node);
@@ -455,8 +456,12 @@ export function CatalogPage() {
           <div className="min-w-0 flex-1">
             {shown.length > 0 ? (
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:gap-x-5 sm:gap-y-3 lg:grid-cols-3">
-                {shown.map((p) => (
-                  <ProductCard key={p.id} product={p} />
+                {shown.map((p, i) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    priority={i < 4 && page === 1}
+                  />
                 ))}
               </div>
             ) : (

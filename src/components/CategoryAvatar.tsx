@@ -24,6 +24,9 @@ export function CategoryAvatar({
           alt=""
           fill
           sizes={`${size}px`}
+          quality={60}
+          loading="lazy"
+          decoding="async"
           className="object-cover object-center"
         />
       ) : (

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { productImageUrl, type Product } from "@/lib/catalog";
+import { PRODUCT_GRID_IMAGE_QUALITY } from "@/lib/media";
 import { HomePillArrow } from "./HomePillLink";
 
 export function CategoryShowcaseCard({
@@ -27,6 +28,9 @@ export function CategoryShowcaseCard({
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="(max-width: 1023px) 42vw, 15rem"
+          quality={PRODUCT_GRID_IMAGE_QUALITY}
+          loading="lazy"
+          decoding="async"
         />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950" />

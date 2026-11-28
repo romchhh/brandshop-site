@@ -5,7 +5,7 @@ const CARD_RADIUS = "rounded-2xl";
 export function productCardRootClass(className = ""): string {
   return [
     // CSS grid avoids flexbugs where aspect-ratio / % padding collapse to height 0.
-    `group grid h-full grid-rows-[auto_1fr] overflow-hidden ${CARD_RADIUS} border border-black/[0.06] bg-white shadow-[0_2px_14px_rgba(0,0,0,0.04)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)]`,
+    `group grid h-full grid-rows-[auto_1fr] overflow-hidden ${CARD_RADIUS} border border-black/[0.06] bg-white shadow-[0_2px_14px_rgba(0,0,0,0.04)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)] [content-visibility:auto] [contain-intrinsic-size:auto_320px]`,
     className,
   ]
     .filter(Boolean)
