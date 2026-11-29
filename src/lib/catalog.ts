@@ -487,7 +487,7 @@ export function sortProducts(
   return a;
 }
 
-/** Новинки на головній: перше коло — по 4 з кожної категорії. */
+/** Новинки на головній: прев’ю з 4 карток (той самий порядок, що в каталозі). */
 export function homeNewItems(
   products: Product[],
   limitOrRank?: number | Map<number, number>,
@@ -495,7 +495,7 @@ export function homeNewItems(
 ): Product[] {
   const rank =
     limitOrRank instanceof Map ? limitOrRank : maybeRank;
-  return interleaveByGroupRounds(products, rank, 4, 1);
+  return interleaveByGroupRounds(products, rank, 4).slice(0, 4);
 }
 
 /**
@@ -558,7 +558,7 @@ export function newProductIdSet(
 }
 
 /**
- * Акційні на головній: перше коло — по 4 зі знижкою з кожної категорії
+ * Акційні на головній: прев’ю з 4 карток
  * (без аксесуарів, як promotional_products у give-me).
  */
 export function homeSaleItems(
@@ -571,13 +571,13 @@ export function homeSaleItems(
   const filtered = products.filter(
     (p) => p.sale && !PROMO_EXCLUDED_CATEGORY_IDS.has(p.categoryId),
   );
-  return interleaveByGroupRounds(filtered, rank, 4, 1);
+  return interleaveByGroupRounds(filtered, rank, 4).slice(0, 4);
 }
 
-/** Стрічка «Всі товари» на головній — теж чергами по 4 з категорії. */
+/** Стрічка «Всі товари» на головній — коротке прев’ю. */
 export function homeAllItems(
   products: Product[],
-  limit = 12,
+  limit = 4,
   rank?: Map<number, number>,
 ): Product[] {
   return interleaveByGroupRounds(products, rank, 4).slice(0, limit);
